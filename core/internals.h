@@ -64,7 +64,7 @@
 
 #include "bootstrap.h"
 #include "discover.h"
-#include "er-coap-13/er-coap-13.h"
+#include "er-coap-13.h"
 #include "logging.h"
 #include "management.h"
 #include "objects.h"

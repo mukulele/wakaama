@@ -17,6 +17,7 @@
 
 
 #include "internals.h"
+#include "logging.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -124,7 +125,7 @@ static int prv_isWhiteSpace(uint8_t sign)
     return 0;
 }
 
-static size_t prv_skipSpace(uint8_t * buffer,
+static size_t prv_skipSpace(const uint8_t * buffer,
                             size_t bufferLen)
 {
     size_t i;
@@ -139,7 +140,7 @@ static size_t prv_skipSpace(uint8_t * buffer,
     return i;
 }
 
-static int prv_split(uint8_t * buffer,
+static int prv_split(const uint8_t * buffer,
                      size_t bufferLen,
                      int * tokenStartP,
                      int * tokenLenP,
@@ -480,7 +481,8 @@ static bool prv_convertValue(_record_t * recordP,
 
             if ( 1 != utils_textToFloat(recordP->value,
                                         recordP->valueLen,
-                                        &value))
+                                        &value,
+                                        true))
             {
                 return false;
             }
@@ -754,7 +756,7 @@ static int prv_dataStrip(int size,
 }
 
 int json_parse(lwm2m_uri_t * uriP,
-               uint8_t * buffer,
+               const uint8_t * buffer,
                size_t bufferLen,
                lwm2m_data_t ** dataP)
 {
@@ -1086,7 +1088,7 @@ static int prv_serializeValue(lwm2m_data_t * tlvP,
         memcpy(buffer, JSON_ITEM_NUM, JSON_ITEM_NUM_SIZE);
         head = JSON_ITEM_NUM_SIZE;
 
-        res = utils_floatToText(value, buffer + head, bufferLen - head);
+    res = utils_floatToText(value, buffer + head, bufferLen - head, true);
         if (res <= 0) return -1;
         head += res;
 

@@ -17,7 +17,7 @@
  *******************************************************************************/
 #ifndef WAKAAMA_REGISTRATION_H
 #define WAKAAMA_REGISTRATION_H
-#include "er-coap-13/er-coap-13.h"
+#include "er-coap-13.h"
 #include "internals.h"
 
 uint8_t registration_handleRequest(lwm2m_context_t *contextP, lwm2m_uri_t *uriP, void *fromSessionH,

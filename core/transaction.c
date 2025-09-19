@@ -1,3 +1,6 @@
+#ifndef LWM2M_COAP_DEFAULT_MAX_RETRANSMIT
+#define LWM2M_COAP_DEFAULT_MAX_RETRANSMIT 4
+#endif
 /*******************************************************************************
  *
  * Copyright (c) 2013, 2014 Intel Corporation and others.
@@ -105,6 +108,7 @@ Contains code snippets which are:
  */
 
 #include "internals.h"
+#include "logging.h"
 
 
 /*
@@ -118,7 +122,7 @@ static int prv_checkFinished(lwm2m_transaction_t * transacP,
                              coap_packet_t * receivedMessage)
 {
     int len;
-    const uint8_t* token;
+    uint8_t* token;
     coap_packet_t * transactionMessage = transacP->message;
 
     if (COAP_DELETE < transactionMessage->code)
@@ -313,7 +317,7 @@ bool transaction_handleResponse(lwm2m_context_t * contextP,
 				}       
                 if (transacP->callback != NULL)
                 {
-                    transacP->callback(transacP, message);
+                    transacP->callback(contextP, transacP, message);
                 }
                 transaction_remove(contextP, transacP);
                 return true;
@@ -326,14 +330,7 @@ bool transaction_handleResponse(lwm2m_context_t * contextP,
                 {
                     transacP->retrans_time = tv_sec;
                 }
-                if (transacP->response_timeout)
-                {
-                    transacP->retrans_time += transacP->response_timeout;
-                }
-                else
-                {
-                    transacP->retrans_time += COAP_RESPONSE_TIMEOUT * transacP->retrans_counter;
-                }
+                transacP->retrans_time += COAP_RESPONSE_TIMEOUT * transacP->retrans_counter;
                 return true;
             }
         }
@@ -416,7 +413,7 @@ int transaction_send(lwm2m_context_t * contextP,
         if (transacP->callback)
         {
             LOG_ARG("transaction %p expired..calling callback", transacP);
-            transacP->callback(transacP, NULL);
+            transacP->callback(contextP, transacP, NULL);
         }
         transaction_remove(contextP, transacP);
         return -1;

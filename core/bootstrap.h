@@ -17,7 +17,7 @@
  *******************************************************************************/
 #ifndef WAKAAMA_BOOTSTRAP_H
 #define WAKAAMA_BOOTSTRAP_H
-#include "er-coap-13/er-coap-13.h"
+#include "er-coap-13.h"
 #include "internals.h"
 
 void bootstrap_step(lwm2m_context_t *contextP, time_t currentTime, time_t *timeoutP);

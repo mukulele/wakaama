@@ -18,7 +18,9 @@
 *******************************************************************************/
 
 #include "internals.h"
+#include "logging.h"
 #include <float.h>
+#include <inttypes.h>
 
 #define _PRV_STR_LENGTH 32
 
@@ -55,7 +57,7 @@ static int prv_textSerialize(lwm2m_data_t * dataP,
     {
         uint8_t floatString[_PRV_STR_LENGTH * 2];
 
-        res = utils_floatToText(dataP->value.asFloat, floatString, _PRV_STR_LENGTH * 2);
+    res = utils_floatToText(dataP->value.asFloat, floatString, _PRV_STR_LENGTH * 2, true);
         if (res == 0) return -1;
 
         *bufferP = (uint8_t *)lwm2m_malloc(res);
@@ -122,7 +124,7 @@ static int prv_textSerialize(lwm2m_data_t * dataP,
 }
 
 static int prv_setBuffer(lwm2m_data_t * dataP,
-                         uint8_t * buffer,
+                         const uint8_t * buffer,
                          size_t bufferLen)
 {
     dataP->value.asBuffer.buffer = (uint8_t *)lwm2m_malloc(bufferLen);
@@ -223,7 +225,7 @@ void lwm2m_data_encode_string(const char * string,
     }
 }
 
-void lwm2m_data_encode_opaque(uint8_t * buffer,
+void lwm2m_data_encode_opaque(const uint8_t * buffer,
                               size_t length,
                               lwm2m_data_t * dataP)
 {
@@ -238,7 +240,7 @@ void lwm2m_data_encode_opaque(uint8_t * buffer,
     }
     else
     {
-        res = prv_setBuffer(dataP, buffer, length);
+    res = prv_setBuffer(dataP, buffer, length);
     }
 
     if (res == 1)
@@ -364,7 +366,7 @@ int lwm2m_data_decode_float(const lwm2m_data_t * dataP,
         break;
 
     case LWM2M_TYPE_STRING:
-        result = utils_textToFloat(dataP->value.asBuffer.buffer, dataP->value.asBuffer.length, valueP);
+    result = utils_textToFloat(dataP->value.asBuffer.buffer, dataP->value.asBuffer.length, valueP, true);
         break;
 
     case LWM2M_TYPE_OPAQUE:
@@ -517,7 +519,7 @@ void lwm2m_data_encode_instances(lwm2m_data_t * subDataP,
 }
 
 int lwm2m_data_parse(lwm2m_uri_t * uriP,
-                     uint8_t * buffer,
+                     const uint8_t * buffer,
                      size_t bufferLen,
                      lwm2m_media_type_t format,
                      lwm2m_data_t ** dataP)
@@ -534,7 +536,7 @@ int lwm2m_data_parse(lwm2m_uri_t * uriP,
         if (*dataP == NULL) return 0;
         (*dataP)->id = uriP->resourceId;
         (*dataP)->type = LWM2M_TYPE_STRING;
-        res = prv_setBuffer(*dataP, buffer, bufferLen);
+    res = prv_setBuffer(*dataP, buffer, bufferLen);
         if (res == 0)
         {
             lwm2m_data_free(1, *dataP);
@@ -548,7 +550,7 @@ int lwm2m_data_parse(lwm2m_uri_t * uriP,
         if (*dataP == NULL) return 0;
         (*dataP)->id = uriP->resourceId;
         (*dataP)->type = LWM2M_TYPE_OPAQUE;
-        res = prv_setBuffer(*dataP, buffer, bufferLen);
+    res = prv_setBuffer(*dataP, buffer, bufferLen);
         if (res == 0)
         {
             lwm2m_data_free(1, *dataP);

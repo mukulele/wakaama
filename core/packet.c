@@ -1,3 +1,12 @@
+#ifndef LWM2M_COAP_DEFAULT_BLOCK_SIZE
+#define LWM2M_COAP_DEFAULT_BLOCK_SIZE 1024
+#endif
+#ifndef LWM2M_COAP_MAX_MESSAGE_SIZE
+#define LWM2M_COAP_MAX_MESSAGE_SIZE 1152
+#endif
+#ifndef LWM2M_COAP_DEFAULT_MAX_RETRANSMIT
+#define LWM2M_COAP_DEFAULT_MAX_RETRANSMIT 4
+#endif
 /*******************************************************************************
  *
  * Copyright (c) 2013, 2014 Intel Corporation and others.

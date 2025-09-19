@@ -169,4 +169,18 @@ char *lwm2m_log_fmt_message(const char *fmt, ...);
 #define LOG_ARG_FATAL(STR, ...) LWM2M_LOG_NOP
 #endif
 
+/*
+ * Compatibility macros for legacy code paths using LOG/LOG_ARG/LOG_URI.
+ * Map them to the new logging system at INFO level to preserve behavior.
+ */
+#ifndef LOG
+#define LOG(...) LOG_INFO(__VA_ARGS__)
+#endif
+#ifndef LOG_ARG
+#define LOG_ARG(STR, ...) LOG_ARG_INFO(STR, __VA_ARGS__)
+#endif
+#ifndef LOG_URI
+#define LOG_URI(URI) LOG_ARG_DBG("%s", LOG_URI_TO_STRING(URI))
+#endif
+
 #endif /* WAKAAMA_LOGGING_H */

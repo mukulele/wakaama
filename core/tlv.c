@@ -49,9 +49,9 @@
 // the maximum payload transferred by block1 we accumulate per server
 #define MAX_BLOCK1_SIZE 4096
 
-uint8_t coap_block1_handler(lwm2m_block1_data_t ** pBlock1Data,
-                            uint16_t mid,
-                            uint8_t * buffer,
+uint8_t coap_block1_handler(lwm2m_block_data_t ** pBlock1Data,
+                            const char * uri,
+                            const uint8_t * buffer,
                             size_t length,
                             uint16_t blockSize,
                             uint32_t blockNum,
@@ -59,7 +59,7 @@ uint8_t coap_block1_handler(lwm2m_block1_data_t ** pBlock1Data,
                             uint8_t ** outputBuffer,
                             size_t * outputLength)
 {
-    lwm2m_block1_data_t * block1Data = *pBlock1Data;;
+    lwm2m_block_data_t * block1Data = *pBlock1Data;
 
     // manage new block1 transfer
     if (blockNum == 0)
@@ -67,21 +67,24 @@ uint8_t coap_block1_handler(lwm2m_block1_data_t ** pBlock1Data,
        // we already have block1 data for this server, clear it
        if (block1Data != NULL)
        {
-           lwm2m_free(block1Data->block1buffer);
+           lwm2m_free(block1Data->blockBuffer);
        }
        else
        {
-           block1Data = lwm2m_malloc(sizeof(lwm2m_block1_data_t));
+           block1Data = lwm2m_malloc(sizeof(lwm2m_block_data_t));
            *pBlock1Data = block1Data;
            if (NULL == block1Data) return COAP_500_INTERNAL_SERVER_ERROR;
        }
 
-       block1Data->block1buffer = lwm2m_malloc(length);
-       block1Data->block1bufferSize = length;
+    block1Data->blockBuffer = lwm2m_malloc(length);
+    block1Data->blockBufferSize = length;
+    (void)uri; // suppress unused parameter warning
 
        // write new block in buffer
-       memcpy(block1Data->block1buffer, buffer, length);
-       block1Data->lastmid = mid;
+    memcpy(block1Data->blockBuffer, buffer, length);
+#ifdef LWM2M_RAW_BLOCK1_REQUESTS
+    block1Data->mid = mid;
+#endif
     }
     // manage already started block1 transfer
     else
@@ -94,12 +97,18 @@ uint8_t coap_block1_handler(lwm2m_block1_data_t ** pBlock1Data,
        }
 
        // If this is a retransmission, we already did that.
-       if (block1Data->lastmid != mid)
+    if (
+#ifdef LWM2M_RAW_BLOCK1_REQUESTS
+        block1Data->mid != mid
+#else
+        1
+#endif
+    )
        {
-          uint8_t * oldBuffer = block1Data->block1buffer;
-          size_t oldSize = block1Data->block1bufferSize;
+          uint8_t * oldBuffer = block1Data->blockBuffer;
+          size_t oldSize = block1Data->blockBufferSize;
 
-          if (block1Data->block1bufferSize != blockSize * blockNum)
+          if (block1Data->blockBufferSize != blockSize * blockNum)
           {
               // we don't receive block in right order
               // TODO should we clean block1 data for this server ?
@@ -107,19 +116,21 @@ uint8_t coap_block1_handler(lwm2m_block1_data_t ** pBlock1Data,
           }
 
           // is it too large?
-          if (block1Data->block1bufferSize + length >= MAX_BLOCK1_SIZE) {
+          if (block1Data->blockBufferSize + length >= MAX_BLOCK1_SIZE) {
               return COAP_413_ENTITY_TOO_LARGE;
           }
           // re-alloc new buffer
-          block1Data->block1bufferSize = oldSize+length;
-          block1Data->block1buffer = lwm2m_malloc(block1Data->block1bufferSize);
-          if (NULL == block1Data->block1buffer) return COAP_500_INTERNAL_SERVER_ERROR;
-          memcpy(block1Data->block1buffer, oldBuffer, oldSize);
+          block1Data->blockBufferSize = oldSize+length;
+          block1Data->blockBuffer = lwm2m_malloc(block1Data->blockBufferSize);
+          if (NULL == block1Data->blockBuffer) return COAP_500_INTERNAL_SERVER_ERROR;
+          memcpy(block1Data->blockBuffer, oldBuffer, oldSize);
           lwm2m_free(oldBuffer);
 
           // write new block in buffer
-          memcpy(block1Data->block1buffer + oldSize, buffer, length);
-          block1Data->lastmid = mid;
+          memcpy(block1Data->blockBuffer + oldSize, buffer, length);
+#ifdef LWM2M_RAW_BLOCK1_REQUESTS
+          block1Data->mid = mid;
+#endif
        }
     }
 
@@ -132,20 +143,20 @@ uint8_t coap_block1_handler(lwm2m_block1_data_t ** pBlock1Data,
     {
         // buffer is full, set output parameter
         // we don't free it to be able to send retransmission
-        *outputLength = block1Data->block1bufferSize;
-        *outputBuffer = block1Data->block1buffer;
+    *outputLength = block1Data->blockBufferSize;
+    *outputBuffer = block1Data->blockBuffer;
 
         return NO_ERROR;
     }
 }
 
-void free_block1_buffer(lwm2m_block1_data_t * block1Data)
+void free_block1_buffer(lwm2m_block_data_t * block1Data)
 {
     if (block1Data != NULL)
     {
         // free block1 buffer
-        lwm2m_free(block1Data->block1buffer);
-        block1Data->block1bufferSize = 0 ;
+    lwm2m_free(block1Data->blockBuffer);
+    block1Data->blockBufferSize = 0 ;
 
         // free current element
         lwm2m_free(block1Data);

@@ -1,3 +1,6 @@
+#ifndef LWM2M_COAP_DEFAULT_MAX_RETRANSMIT
+#define LWM2M_COAP_DEFAULT_MAX_RETRANSMIT 4
+#endif
 /*******************************************************************************
  *
  * Copyright (c) 2015 Sierra Wireless and others.
